@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>英语单词桌游</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+      "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #e3f2fd, #fce4ec);
+    min-height: 100vh; color: #263238; padding: 12px;
+  }
+  #app { max-width: 520px; margin: 0 auto; }
+  .center { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 40px; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { margin: 4px 0; }
+  h3 { margin: 0 0 8px; font-size: 16px; }
+  .hint { color: #78909c; font-size: 14px; margin: 4px 0; text-align: center; }
+  input {
+    width: 100%; max-width: 320px; padding: 14px 16px;
+    border-radius: 14px; border: 2px solid #cfd8dc; font-size: 16px;
+    outline: none; background: #fff;
+  }
+  input:focus { border-color: #42a5f5; }
+  button {
+    width: 100%; max-width: 320px; padding: 15px;
+    border: none; border-radius: 16px; font-size: 17px; font-weight: 800;
+    background: linear-gradient(135deg, #ff9800, #f4511e);
+    color: #fff; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 12px rgba(244,81,30,.25);
+    touch-action: manipulation;
+  }
+  button.secondary {
+    background: #eceff1; color: #455a64; box-shadow: none;
+  }
+  .roomcode {
+    font-size: 40px; font-weight: 900; letter-spacing: 6px;
+    color: #1a237e; padding: 12px 22px;
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  }
+  .teams {
+    display: flex; gap: 12px; width: 100%; max-width: 420px;
+  }
+  .team {
+    flex: 1; background: #fff; border-radius: 16px; padding: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.06);
+    min-height: 140px; font-size: 15px;
+  }
+  .team.red { border-top: 5px solid #ef5350; }
+  .team.blue { border-top: 5px solid #42a5f5; }
+  .team .empty { color: #b0bec5; font-style: italic; }
+  .scores {
+    display: flex; justify-content: center; align-items: center; gap: 18px;
+    font-size: 22px; font-weight: 800;
+    background: #fff; padding: 12px; border-radius: 16px;
+    margin-bottom: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.06);
+  }
+  .scores .red { color: #ef5350; padding: 4px 10px; border-radius: 10px; }
+  .scores .blue { color: #42a5f5; padding: 4px 10px; border-radius: 10px; }
+  .scores .red.active { background: #ffcdd2; }
+  .scores .blue.active { background: #bbdefb; }
+  .turninfo { text-align: center; font-weight: 700; color: #37474f; margin-bottom: 10px; }
+  .board {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+    background: #fff; padding: 8px; border-radius: 18px;
+    margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08);
+    border: 3px solid transparent;
+  }
+  .board.captain.first-red { border-color: #ef5350; }
+  .board.captain.first-blue { border-color: #42a5f5; }
+  .cell {
+    position: relative; aspect-ratio: 1/1; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: clamp(11px, 3.3vw, 14px);
+    text-align: center; padding: 4px; word-break: break-word;
+    transition: .15s;
+  }
+  .cell.hidden { background: #eceff1; color: #546e7a; }
+  .cell.red { background: #ef9a9a; color: #b71c1c; }
+  .cell.blue { background: #90caf9; color: #0d47a1; }
+  .cell.white { background: #fafafa; color: #455a64; border: 2px solid #e0e0e0; }
+  .cell.black { background: #263238; color: #fff; }
+  .cell.votable { cursor: pointer; box-shadow: 0 0 0 3px #ffca28 inset; }
+  .cell.votable:active { transform: scale(.95); }
+  .cell.voted { outline: 3px solid #ff6f00; outline-offset: -3px; }
+  .cell .myvote {
+    position: absolute; top: 2px; right: 4px;
+    font-size: 14px; color: #ff6f00; font-weight: 900;
+  }
+  .cell .tally {
+    position: absolute; bottom: 2px; right: 4px;
+    background: #ff6f00; color: #fff; border-radius: 8px;
+    font-size: 11px; padding: 1px 6px; font-weight: 800;
+  }
+  .clue {
+    background: #fff; border-radius: 12px; padding: 10px 14px;
+    text-align: center; font-size: 16px; margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  }
+  .reveal {
+    background: #fff; border-radius: 12px; padding: 12px;
+    text-align: center; font-size: 16px; margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  }
+  .reveal-red { border-left: 6px solid #ef5350; }
+  .reveal-blue { border-left: 6px solid #42a5f5; }
+  .reveal-white { border-left: 6px solid #cfd8dc; }
+  .reveal-black { border-left: 6px solid #263238; background: #eceff1; }
+  .banner {
+    text-align: center; font-size: 20px; font-weight: 900;
+    padding: 16px; border-radius: 16px; margin-bottom: 12px;
+  }
+  .banner.winner {
+    background: linear-gradient(135deg, #ffe082, #ffb300);
+    color: #4e342e;
+  }
+  .btnRow { display: flex; gap: 10px; }
+  .btnRow button { flex: 1; }
+  hr { border: none; border-top: 1px solid #cfd8dc; width: 100%; margin: 8px 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let state = null;
+const $ = s => document.querySelector(s);
+
+socket.on('state', s => { state = s; render(); });
+socket.on('connect_error', () => alert('连接失败，请刷新页面'));
+
+function render() {
+  if (!state) return renderHome();
+  if (state.state === 'lobby') return renderLobby();
+  return renderGame();
+}
+
+function renderHome() {
+  $('#app').innerHTML = `
+    <div class="center">
+      <h1>🎲 英语单词桌游</h1>
+      <p class="hint">4人以上 · 双数玩家 · 红蓝对抗</p>
+      <input id="name" placeholder="输入你的昵称" maxlength="12"
+        value="${localStorage.name || ''}">
+      <button id="createBtn">创建房间</button>
+      <hr>
+      <input id="code" placeholder="输入房间码加入" maxlength="5"
+        style="text-transform:uppercase">
+      <button id="joinBtn" class="secondary">加入房间</button>
+    </div>
+  `;
+  $('#createBtn').onclick = () => {
+    const name = $('#name').value.trim();
+    if (!name) return alert('请输入昵称');
+    localStorage.name = name;
+    socket.emit('createRoom', { name }, r => r?.error && alert(r.error));
+  };
+  $('#joinBtn').onclick = () => {
+    const name = $('#name').value.trim();
+    const code = $('#code').value.trim().toUpperCase();
+    if (!name) return alert('请输入昵称');
+    if (!code) return alert('请输入房间码');
+    localStorage.name = name;
+    socket.emit('joinRoom', { code, name }, r => r?.error && alert(r.error));
+  };
+}
+
+function renderLobby() {
+  const me = state.players.find(p => p.id === state.myId);
+  const reds = state.players.filter(p => p.team === 'red');
+  const blues = state.players.filter(p => p.team === 'blue');
+  const readyCount = state.players.filter(p => p.ready).length;
+  const canStart = state.players.length >= 4 && state.players.length % 2 === 0;
+
+  $('#app').innerHTML = `
+    <div class="center">
+      <h2>房间码</h2>
+      <div class="roomcode">${state.code}</div>
+      <p class="hint">把房间码告诉朋友一起加入</p>
+      <div class="teams">
+        <div class="team red">
+          <h3>🔴 红队 ${reds.length}</h3>
+          ${reds.map(p => `<div>${p.name} ${p.ready ? '✅' : '⏳'}</div>`).join('') || '<div class="empty">等待加入…</div>'}
+        </div>
+        <div class="team blue">
+          <h3>🔵 蓝队 ${blues.length}</h3>
+          ${blues.map(p => `<div>${p.name} ${p.ready ? '✅' : '⏳'}</div>`).join('') || '<div class="empty">等待加入…</div>'}
+        </div>
+      </div>
+      <p class="hint">${canStart
+        ? `已准备 ${readyCount}/${state.players.length} · 全部准备后自动开始`
+        : '需要至少 4 人且为偶数'}</p>
+      <button id="readyBtn" class="${me?.ready ? 'secondary' : ''}">
+        ${me?.ready ? '取消准备' : '✓ 准备'}
+      </button>
+    </div>
+  `;
+  $('#readyBtn').onclick = () => socket.emit('toggleReady', () => {});
+}
+
+function colorName(c) {
+  return { red: '红队', blue: '蓝队', white: '白色', black: '黑色' }[c] || c;
+}
+
+function renderGame() {
+  const me = state;
+  const myTurn = me.myTeam === state.turn;
+  const showColor = me.isCaptain;
+
+  let header = '';
+  if (state.state === 'ended') {
+    header = `<div class="banner winner">🏆 ${state.winner === 'red' ? '红队' : '蓝队'} 获胜！</div>`;
+  } else {
+    header = `
+      <div class="scores">
+        <span class="red ${state.turn === 'red' ? 'active' : ''}">红 ${state.scores.red}</span>
+        <span>:</span>
+        <span class="blue ${state.turn === 'blue' ? 'active' : ''}">${state.scores.blue} 蓝</span>
+      </div>
+      <div class="turninfo">${state.turn === 'red' ? '🔴 红方回合' : '🔵 蓝方回合'} · 第 ${state.roundNumber} 轮</div>
+    `;
+  }
+
+  let boardCls = 'board';
+  if (showColor) {
+    boardCls += ' captain';
+    boardCls += state.firstTeam === 'red' ? ' first-red' : ' first-blue';
+  }
+  let boardHtml = `<div class="${boardCls}">`;
+  state.board.forEach((c, idx) => {
+    const canVote = state.phase === 'vote' && myTurn && !me.isCaptain && !c.revealed;
+    const voted = state.myVote === idx;
+    boardHtml += `<div class="cell ${c.color} ${canVote ? 'votable' : ''} ${voted ? 'voted' : ''}"
+      data-idx="${idx}">
+      <span>${c.word}</span>
+      ${voted ? '<div class="myvote">✓</div>' : ''}
+      ${state.tally[idx] ? `<div class="tally">${state.tally[idx]}</div>` : ''}
+    </div>`;
+  });
+  boardHtml += '</div>';
+
+  let bottom = '';
+  if (state.state === 'ended') {
+    bottom = `<button id="restartBtn">再来一局</button>`;
+  } else if (state.phase === 'describe') {
+    if (me.isActiveCaptain) {
+      bottom = `
+        <input id="clueInput" placeholder="输入描述提示（不能直接说单词）" maxlength="50">
+        <button id="submitClue" style="margin-top:10px">📢 提交提示</button>
+      `;
+    } else if (myTurn) {
+      bottom = `<p class="hint">等待队长给出提示…</p>`;
+    } else {
+      bottom = `<p class="hint">对方回合，请稍候…</p>`;
+    }
+  } else if (state.phase === 'vote') {
+    let voteHint;
+    if (myTurn && !me.isCaptain) {
+      voteHint = `<p class="hint">👉 点击一个单词投票 ${me.myVote !== null ? '（已投，可修改）' : ''}</p>`;
+    } else if (myTurn && me.isCaptain) {
+      voteHint = `<p class="hint">等待队员投票…</p>`;
+    } else {
+      voteHint = `<p class="hint">对方正在投票…</p>`;
+    }
+    bottom = `
+      <div class="clue">💬 队长 <b>${state.clueAuthor || ''}</b> 的提示：<b>${state.currentClue}</b></div>
+      ${voteHint}
+    `;
+  } else if (state.phase === 'resolve') {
+    if (state.lastRevealed) {
+      bottom = `<div class="reveal reveal-${state.lastRevealed.color}">
+        🎯 选中：<b>${state.lastRevealed.word}</b> · ${colorName(state.lastRevealed.color)}
+      </div>`;
+    }
+    if (me.isActiveCaptain) {
+      bottom += `
+        <div class="btnRow">
+          <button id="continueBtn">继续本队回合</button>
+          <button id="switchBtn" class="secondary">换对方回合</button>
+        </div>
+      `;
+    } else {
+      bottom += `<p class="hint">等待队长选择…</p>`;
+    }
+  }
+
+  $('#app').innerHTML = header + boardHtml + bottom;
+
+  if (state.state === 'ended') {
+    $('#restartBtn').onclick = () => socket.emit('restart');
+  }
+  if (state.phase === 'vote' && myTurn && !me.isCaptain) {
+    document.querySelectorAll('.cell.votable').forEach(el => {
+      el.onclick = () => socket.emit('vote', { index: +el.dataset.idx },
+        r => r?.error && alert(r.error));
+    });
+  }
+  if (state.phase === 'describe' && me.isActiveCaptain) {
+    $('#submitClue').onclick = () => {
+      const clue = $('#clueInput').value.trim();
+      if (!clue) return alert('请输入提示');
+      socket.emit('submitClue', { clue }, r => r?.error && alert(r.error));
+    };
+  }
+  if (state.phase === 'resolve' && me.isActiveCaptain) {
+    $('#continueBtn').onclick = () => socket.emit('turnChoice', { choice: 'continue' });
+    $('#switchBtn').onclick = () => socket.emit('turnChoice', { choice: 'switch' });
+  }
+}
+</script>
+</body>
+</html>
