@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单词管理后台</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", sans-serif; max-width: 720px;
+    margin: 30px auto; padding: 20px; background: #f5f7fa; color: #263238; }
+  h1 { color: #1a237e; }
+  textarea { width: 100%; min-height: 260px; padding: 14px; font-size: 14px;
+    border-radius: 12px; border: 2px solid #cfd8dc; font-family: monospace;
+    box-sizing: border-box; resize: vertical; }
+  textarea:focus { border-color: #42a5f5; outline: none; }
+  input { padding: 12px 14px; border-radius: 10px; border: 2px solid #cfd8dc;
+    font-size: 15px; outline: none; }
+  button { padding: 12px 22px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #ff9800, #f4511e); color: #fff;
+    font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  button.secondary { background: #eceff1; color: #455a64; }
+  .status { margin-top: 14px; padding: 12px; border-radius: 10px;
+    background: #e8f5e9; color: #1b5e20; display: none; }
+  .status.err { background: #ffebee; color: #b71c1c; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px;
+    flex-wrap: wrap; }
+  .info { color: #546e7a; font-size: 14px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h1>📚 单词库管理</h1>
+<p class="info">每行一个单词。保存后会覆盖服务器上的单词库。</p>
+<div class="bar">
+  <input id="pw" type="password" placeholder="管理密码" />
+  <button id="loadBtn" class="secondary">加载单词库</button>
+</div>
+<textarea id="words" placeholder="先输入密码并加载..."></textarea>
+<div class="bar">
+  <button id="saveBtn">💾 保存</button>
+  <span id="count" class="info"></span>
+</div>
+<div id="status" class="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function show(msg, err = false) {
+  const s = $('status');
+  s.textContent = msg;
+  s.className = 'status' + (err ? ' err' : '');
+  s.style.display = 'block';
+  setTimeout(() => s.style.display = 'none', 3500);
+}
+
+$('loadBtn').onclick = async () => {
+  const pw = $('pw').value;
+  if (!pw) return show('请输入密码', true);
+  const r = await fetch('/api/words');
+  const list = await r.json();
+  $('words').value = list.join('\n');
+  $('count').textContent = `共 ${list.length} 个单词`;
+  show(`加载成功，共 ${list.length} 个单词`);
+};
+
+$('saveBtn').onclick = async () => {
+  const pw = $('pw').value;
+  if (!pw) return show('请输入密码', true);
+  const words = $('words').value.split('\n')
+    .map(s => s.trim()).filter(Boolean);
+  if (!words.length) return show('至少需要一个单词', true);
+  const r = await fetch('/api/words', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pw, words })
+  });
+  const data = await r.json();
+  if (data.error) return show(data.error, true);
+  $('count').textContent = `共 ${data.count} 个单词`;
+  show(`✅ 保存成功，共 ${data.count} 个单词`);
+};
+</script>
+</body>
+</html>
